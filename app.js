@@ -6,11 +6,13 @@
   'use strict';
 
   var STORAGE_KEY = 'secretSanta.state.v1';
+  var ADMIN_SESSION_KEY = 'secretSanta.admin';
+  var ADMIN_PASSWORD = 'admin';
   var COLORS = ['#e23b4e', '#ffd166', '#8ce0c2', '#5b8def', '#b47bea', '#ff9f68', '#f7f4ec', '#2f3c78'];
   var EMOJIS = ['🎀', '🎄', '🎁', '⭐', '🦌', '❄️', '🎿', '🕯️', '🍬', '🧣', '🌟', '🎈'];
 
   var state = loadState();
-  var ui = { view: 'offers', filter: 'all', editingUserId: null };
+  var ui = { view: 'offers', filter: 'all', editingUserId: null, isAdmin: readAdminFlag() };
 
   /* ---------- Утилиты ---------- */
 
@@ -45,6 +47,18 @@
     el.classList.add('show');
     clearTimeout(toast.timer);
     toast.timer = setTimeout(function () { el.classList.remove('show'); }, 3200);
+  }
+
+  function readAdminFlag() {
+    try { return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1'; }
+    catch (err) { return false; }
+  }
+
+  function writeAdminFlag(on) {
+    try {
+      if (on) sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+      else sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    } catch (err) { /* ignore */ }
   }
 
   /* ---------- Данные ---------- */
@@ -520,7 +534,7 @@
     if (!o) return;
     var author = getUser(o.authorId) || { name: 'Участник', emoji: '🎁' };
     var rs = responsesFor(o.id);
-    var isOwner = o.authorId === state.currentUserId;
+    var isOwner = o.authorId === state.currentUserId || ui.isAdmin;
     var pendingCount = rs.filter(function (r) { return r.status === 'pending'; }).length;
 
     var rows = rs.length ? rs.map(function (r, i) {
@@ -584,6 +598,124 @@
       '<div class="info-row"><span>Характер</span><span>' + esc(u.character || '—') + '</span></div>' +
       '<div class="info-row"><span>О себе</span><span>' + esc(u.about || '—') + '</span></div>' +
       '<p class="card-sub" style="margin-top:16px">Контакт откроется, когда вы выберете друг друга 💫</p>');
+  }
+
+  /* ---------- Администрация ---------- */
+
+  function openAdminLogin() {
+    showModal('Вход в админку',
+      '<form id="adminLoginForm" class="register-form" novalidate>' +
+        '<p class="form-lead">Введите пароль администратора, чтобы управлять данными.</p>' +
+        '<div id="adminError" class="form-error" hidden></div>' +
+        '<div class="field"><label for="adminPassword">Пароль</label>' +
+          '<input id="adminPassword" name="password" type="password" required autocomplete="current-password" placeholder="Пароль администратора"></div>' +
+        '<div class="form-actions">' +
+          '<button type="submit" class="btn btn-primary">Войти 👑</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="close-modal">Отмена</button>' +
+        '</div>' +
+      '</form>');
+    requestAnimationFrame(function () {
+      var input = document.getElementById('adminPassword');
+      if (input) input.focus();
+    });
+  }
+
+  function openAdminPanel() {
+    var userRows = state.users.map(function (u) {
+      var offerCount = state.offers.filter(function (o) { return o.authorId === u.id; }).length;
+      return '<div class="admin-row">' + avatarHtml(u) +
+        '<div class="admin-info"><b>' + esc(u.name) + '</b><div class="card-sub">' +
+        esc(u.contact) + ' · ' + plural(offerCount, 'объявление', 'объявления', 'объявлений') + '</div></div>' +
+        '<button class="btn btn-sm btn-ghost" data-action="admin-delete-user" data-id="' +
+        esc(u.id) + '">Удалить</button></div>';
+    }).join('') || '<p class="offer-note">Участников пока нет.</p>';
+
+    var offerRows = state.offers.map(function (o) {
+      var author = getUser(o.authorId) || { name: 'Участник' };
+      return '<div class="admin-row"><div class="admin-info"><b>' + esc(o.title) + '</b>' +
+        '<div class="card-sub">от ' + esc(author.name) + ' · ' + o.giftCount + ' ' +
+        plural(o.giftCount, 'подарок', 'подарка', 'подарков') + ' · ' + money(o.price) + '</div></div>' +
+        '<button class="btn btn-sm btn-ghost" data-action="admin-delete-offer" data-id="' +
+        esc(o.id) + '">Удалить</button></div>';
+    }).join('') || '<p class="offer-note">Объявлений пока нет.</p>';
+
+    var pending = state.responses.filter(function (r) { return r.status === 'pending'; });
+    var responseRows = pending.map(function (r) {
+      var u = getUser(r.userId) || { name: 'Участник' };
+      var o = getOffer(r.offerId) || { title: 'объявление' };
+      return '<div class="admin-row"><div class="admin-info"><b>' + esc(u.name) + '</b>' +
+        '<div class="card-sub">отклик на «' + esc(o.title) + '»</div></div>' +
+        '<button class="btn btn-sm btn-ghost" data-action="admin-delete-response" data-id="' +
+        esc(r.id) + '">Удалить</button></div>';
+    }).join('') || '<p class="offer-note">Ожидающих откликов нет.</p>';
+
+    showModal('Админ-панель',
+      '<div class="admin-stats">' +
+        '<div class="admin-stat"><b>' + state.users.length + '</b><span>участников</span></div>' +
+        '<div class="admin-stat"><b>' + state.offers.length + '</b><span>объявлений</span></div>' +
+        '<div class="admin-stat"><b>' + state.responses.length + '</b><span>откликов</span></div>' +
+        '<div class="admin-stat"><b>' + state.matches.length + '</b><span>пар</span></div>' +
+      '</div>' +
+      '<div class="admin-section"><h3>Участники</h3>' + userRows + '</div>' +
+      '<div class="admin-section"><h3>Объявления</h3>' + offerRows + '</div>' +
+      '<div class="admin-section"><h3>Ожидающие отклики</h3>' + responseRows + '</div>' +
+      '<p class="card-sub" style="margin-top:16px">Админ может принимать отклики в любом объявлении и удалять данные.</p>' +
+      '<div class="form-actions">' +
+        '<button class="btn btn-red" data-action="admin-reset">↺ Сбросить демо-данные</button>' +
+        '<button class="btn" data-action="admin-logout">Выйти из админки</button>' +
+        '<button class="btn btn-ghost" data-action="close-modal">Закрыть</button>' +
+      '</div>');
+  }
+
+  function adminDeleteUser(id) {
+    if (!getUser(id)) return;
+    if (!window.confirm('Удалить участника вместе с его объявлениями и откликами?')) return;
+    state.users = state.users.filter(function (u) { return u.id !== id; });
+    state.offers = state.offers.filter(function (o) { return o.authorId !== id; });
+    state.responses = state.responses.filter(function (r) { return r.userId !== id && getOffer(r.offerId); });
+    state.matches = state.matches.filter(function (m) {
+      return m.giverId !== id && m.receiverId !== id && getOffer(m.offerId);
+    });
+    if (state.currentUserId === id) state.currentUserId = state.users.length ? state.users[0].id : null;
+    saveState();
+    render();
+    openAdminPanel();
+    toast('Участник удалён');
+  }
+
+  function adminDeleteOffer(id) {
+    if (!getOffer(id)) return;
+    if (!window.confirm('Удалить объявление вместе с откликами и парами?')) return;
+    state.offers = state.offers.filter(function (o) { return o.id !== id; });
+    state.responses = state.responses.filter(function (r) { return r.offerId !== id; });
+    state.matches = state.matches.filter(function (m) { return m.offerId !== id; });
+    saveState();
+    render();
+    openAdminPanel();
+    toast('Объявление удалено');
+  }
+
+  function adminDeleteResponse(id) {
+    var index = state.responses.findIndex(function (r) { return r.id === id && r.status === 'pending'; });
+    if (index < 0) return;
+    if (!window.confirm('Удалить этот отклик?')) return;
+    state.responses.splice(index, 1);
+    saveState();
+    render();
+    openAdminPanel();
+    toast('Отклик удалён');
+  }
+
+  function resetData(reopenAdmin) {
+    if (!window.confirm('Сбросить все данные и вернуть демо-участников?')) return;
+    var keepAdmin = ui.isAdmin;
+    state = seedState();
+    ui = { view: 'home', filter: 'all', editingUserId: null, isAdmin: keepAdmin };
+    saveState();
+    closeModal();
+    render();
+    if (reopenAdmin && keepAdmin) openAdminPanel();
+    toast('Демо-данные восстановлены 🎄');
   }
 
   /* ---------- Магия ---------- */
@@ -653,8 +785,9 @@
     var response = state.responses.find(function (r) { return r.id === responseId; });
     if (!response || response.status !== 'pending') return;
     var offer = getOffer(response.offerId);
-    if (!offer || offer.authorId !== state.currentUserId || offer.status !== 'open') {
-      toast('Принимать отклики может только автор объявления');
+    if (!offer || offer.status !== 'open' ||
+        (!ui.isAdmin && offer.authorId !== state.currentUserId)) {
+      toast(ui.isAdmin ? 'Нельзя принять отклик: объявление закрыто' : 'Принимать отклики может только автор объявления');
       return;
     }
     response.status = 'accepted';
@@ -727,6 +860,13 @@
       btn.classList.toggle('active', btn.dataset.nav === ui.view);
     });
 
+    var adminBtn = document.getElementById('adminButton');
+    if (adminBtn) {
+      adminBtn.textContent = ui.isAdmin ? '👑 Админ' : '🔒 Админ';
+      adminBtn.classList.toggle('btn-primary', ui.isAdmin);
+      adminBtn.classList.toggle('btn-ghost', !ui.isAdmin);
+    }
+
     var viewFn = views[ui.view] || views.home;
     var app = document.getElementById('app');
     app.innerHTML = viewFn();
@@ -764,6 +904,18 @@
     else if (action === 'close-magic') closeMagic();
     else if (action === 'go-register') { ui.editingUserId = null; openRegisterModal(null); }
     else if (action === 'edit-profile') { ui.editingUserId = state.currentUserId; openRegisterModal(state.currentUserId); }
+    else if (action === 'admin') { if (ui.isAdmin) openAdminPanel(); else openAdminLogin(); }
+    else if (action === 'admin-logout') {
+      ui.isAdmin = false;
+      writeAdminFlag(false);
+      closeModal();
+      render();
+      toast('Вы вышли из админки');
+    }
+    else if (action === 'admin-delete-user') adminDeleteUser(id);
+    else if (action === 'admin-delete-offer') adminDeleteOffer(id);
+    else if (action === 'admin-delete-response') adminDeleteResponse(id);
+    else if (action === 'admin-reset') resetData(true);
     else if (action === 'toggle-color') {
       var colorInput = document.getElementById('selectedColors');
       var colors = colorInput.value.split(',').filter(Boolean);
@@ -776,16 +928,7 @@
       document.querySelectorAll('.emoji-option').forEach(function (b) { b.classList.remove('selected'); });
       el.classList.add('selected');
       document.getElementById('selectedEmoji').value = el.dataset.emoji;
-    } else if (action === 'reset-data') {
-      if (window.confirm('Сбросить все данные и вернуть демо-участников?')) {
-        state = seedState();
-        ui = { view: 'home', filter: 'all', editingUserId: null };
-        saveState();
-        closeModal();
-        render();
-        toast('Демо-данные восстановлены 🎄');
-      }
-    }
+    } else if (action === 'reset-data') resetData(false);
   });
 
   document.addEventListener('keydown', function (e) {
@@ -804,6 +947,27 @@
 
   document.addEventListener('submit', function (e) {
     var form = e.target;
+
+    if (form.id === 'adminLoginForm') {
+      e.preventDefault();
+      var password = String(new FormData(form).get('password') || '');
+      var errorBox = document.getElementById('adminError');
+      if (password !== ADMIN_PASSWORD) {
+        if (errorBox) { errorBox.textContent = 'Неверный пароль'; errorBox.hidden = false; }
+        var input = form.elements.password;
+        input.classList.add('invalid');
+        input.focus();
+        input.select();
+        toast('Неверный пароль');
+        return;
+      }
+      ui.isAdmin = true;
+      writeAdminFlag(true);
+      render();
+      openAdminPanel();
+      toast('Админ-доступ открыт 👑');
+      return;
+    }
 
     if (form.id === 'offerForm') {
       e.preventDefault();

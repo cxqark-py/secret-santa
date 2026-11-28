@@ -141,7 +141,7 @@ body::before {
 .brand-tree { font-size: 1.25em; }
 
 .topbar-right { display: flex; align-items: center; gap: 10px; }
-.top-register { white-space: nowrap; }
+.top-register, .top-admin { white-space: nowrap; }
 
 select, input, textarea {
   font: inherit;
@@ -489,6 +489,38 @@ textarea { min-height: 92px; resize: vertical; }
 
 .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 
+/* ---------- Админ-панель ---------- */
+.admin-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+
+.admin-stat {
+  flex: 1 1 110px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.admin-stat b { display: block; font-size: 20px; color: var(--gold-soft); }
+.admin-stat span { font-size: 12px; color: var(--muted); }
+
+.admin-section { margin-top: 18px; }
+.admin-section h3 { margin: 0 0 10px; font-size: 15px; color: var(--gold-soft); }
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid rgba(255,255,255,.09);
+}
+
+.admin-info { flex: 1; min-width: 0; font-size: 14px; }
+.admin-info .card-sub { margin-top: 2px; }
+
 /* ---------- Пары и контакты ---------- */
 .match-card { border-color: rgba(255, 209, 102, 0.55); }
 
@@ -723,7 +755,8 @@ textarea { min-height: 92px; resize: vertical; }
 
 /* ---------- Адаптив ---------- */
 @media (max-width: 560px) {
-  .top-register { padding: 7px 9px; font-size: 11px; min-height: 34px; }
+  .top-register, .top-admin { padding: 7px 9px; font-size: 11px; min-height: 34px; }
+  .topbar-right { gap: 6px; }
   .topbar { padding: 14px; }
   .app { padding-top: 20px; }
   .bottom-nav button { font-size: 9px; }
