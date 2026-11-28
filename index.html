@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1029" />
+  <meta name="description" content="Тайный Санта — новогодний обмен подарками: объявления, отклики, магия и обмен контактами." />
+  <title>Тайный Санта — волшебный обмен подарками</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <div class="garland" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <header class="topbar">
+    <button class="brand" type="button" data-action="navigate" data-view="home" aria-label="На главную">
+      <span class="brand-tree">🎄</span>
+      <span>Тайный Санта</span>
+    </button>
+    <div class="topbar-right">
+      <button class="btn btn-sm btn-primary top-register" type="button" data-action="go-register">＋ Регистрация</button>
+      <label class="switcher" for="userSwitch">
+        <span class="switcher-label">Вы:</span>
+        <select id="userSwitch" aria-label="Переключить участника"></select>
+      </label>
+    </div>
+  </header>
+
+  <main id="app" class="app"></main>
+
+  <nav class="bottom-nav" aria-label="Основная навигация">
+    <button type="button" data-action="navigate" data-view="home" data-nav="home">
+      <span class="nav-icon">🏠</span><span>Главная</span>
+    </button>
+    <button type="button" data-action="navigate" data-view="offers" data-nav="offers">
+      <span class="nav-icon">🎁</span><span>Объявления</span>
+    </button>
+    <button type="button" data-action="navigate" data-view="people" data-nav="people">
+      <span class="nav-icon">👥</span><span>Участники</span>
+    </button>
+    <button type="button" data-action="navigate" data-view="matches" data-nav="matches">
+      <span class="nav-icon">💞</span><span>Пары</span>
+    </button>
+    <button type="button" data-action="navigate" data-view="profile" data-nav="profile">
+      <span class="nav-icon">✨</span><span>Профиль</span>
+    </button>
+  </nav>
+
+  <div id="modalRoot"></div>
+  <div id="magicRoot"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
