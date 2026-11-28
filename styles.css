@@ -143,10 +143,6 @@ body::before {
 .topbar-right { display: flex; align-items: center; gap: 10px; }
 .top-register { white-space: nowrap; }
 
-.switcher { display: flex; align-items: center; gap: 8px; }
-
-.switcher-label { color: var(--muted); font-size: 13px; }
-
 select, input, textarea {
   font: inherit;
   color: var(--text);
@@ -164,8 +160,6 @@ select:focus, input:focus, textarea:focus {
 }
 
 select option { background: var(--night-2); color: var(--text); }
-
-#userSwitch { width: auto; max-width: 190px; cursor: pointer; }
 
 /* ---------- Основное ---------- */
 .app {
@@ -409,6 +403,29 @@ select option { background: var(--night-2); color: var(--text); }
 /* ---------- Профили ---------- */
 .person-card { display: flex; flex-direction: column; gap: 12px; }
 .person-name { margin: 0; font-size: 18px; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.profile-list { display: grid; gap: 10px; }
+
+.profile-choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--glass);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-choice:hover { border-color: rgba(255, 209, 102, 0.6); }
+.profile-choice.active { border-color: var(--gold); background: rgba(255, 209, 102, 0.12); }
+.profile-choice-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.profile-choice-info small { color: var(--muted); }
+
 .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .swatch {
@@ -729,10 +746,9 @@ textarea { min-height: 92px; resize: vertical; }
 
 /* ---------- Адаптив ---------- */
 @media (max-width: 560px) {
-  .switcher-label { display: none; }
   .top-register { padding: 7px 9px; font-size: 11px; min-height: 34px; }
   .topbar { padding: 14px; }
-  #userSwitch { max-width: 140px; font-size: 13px; }
+  .profile-actions .btn { flex: 1 1 140px; }
   .app { padding-top: 20px; }
   .bottom-nav button { font-size: 9px; }
   .nav-icon { font-size: 17px; }

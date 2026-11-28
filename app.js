@@ -358,7 +358,12 @@
     var u = currentUser();
     if (!u) {
       return '<section class="view"><div class="empty"><span class="empty-icon">✨</span>' +
-        '<h3>Выберите участника</h3><button class="btn btn-primary" data-action="go-register">Зарегистрироваться</button></div></section>';
+        '<h3>У вас ещё нет профиля</h3>' +
+        '<p>Создайте свой профиль или войдите в уже созданный.</p>' +
+        '<div class="form-actions" style="justify-content:center">' +
+          '<button class="btn btn-primary" data-action="go-register">＋ Создать профиль</button>' +
+          '<button class="btn" data-action="open-profiles">Войти в профиль</button>' +
+        '</div></div></section>';
     }
 
     var myOffers = state.offers.filter(function (o) { return o.authorId === u.id; });
@@ -366,9 +371,12 @@
     var myMatches = state.matches.filter(function (m) { return m.giverId === u.id || m.receiverId === u.id; });
 
     return '<section class="view">' +
-      '<div class="section-head"><div><span class="eyebrow">мой профиль</span><h1>' + esc(u.name) + '</h1>' +
-      '<p>' + esc(u.contact) + '</p></div>' +
-      '<button class="btn btn-primary" data-action="edit-profile">✏️ Редактировать</button></div>' +
+      '<div class="section-head"><div><span class="eyebrow">мой профиль</span><h1>Мой профиль</h1>' +
+      '<p>' + esc(u.emoji + ' ' + u.name) + ' · ' + esc(u.contact) + '</p></div>' +
+      '<div class="profile-actions">' +
+        '<button class="btn" data-action="open-profiles">🔁 Сменить профиль</button>' +
+        '<button class="btn btn-primary" data-action="edit-profile">✏️ Редактировать</button>' +
+      '</div></div>' +
       '<div class="grid">' +
         '<article class="card person-card">' +
           '<div class="card-top">' + avatarHtml(u, true) +
@@ -391,8 +399,8 @@
             '<button class="btn" data-action="navigate" data-view="matches">💞 Мои пары</button>' +
           '</div>' +
           '<hr style="border:0;border-top:1px solid var(--border);margin:20px 0">' +
-          '<p class="card-sub"> Можно переключаться между участниками вверху экрана, чтобы ' +
-          'показать отклики и принять их от лица автора объявления.</p>' +
+          '<p class="card-sub">У каждого участника свой профиль. Чтобы показать сценарий на одном устройстве, ' +
+          'войдите в профиль другого участника через кнопку «Сменить профиль» в этом разделе.</p>' +
           '<button class="btn btn-sm btn-ghost" data-action="reset-data">↺ Сбросить демо-данные</button>' +
         '</article>' +
       '</div></section>';
@@ -458,6 +466,35 @@
     });
   }
 
+  function openProfileSwitcher() {
+    var choices = state.users.map(function (u) {
+      var active = u.id === state.currentUserId;
+      return '<button type="button" class="profile-choice' + (active ? ' active' : '') +
+        '" data-action="switch-profile" data-id="' + esc(u.id) + '">' + avatarHtml(u) +
+        '<span class="profile-choice-info"><b>' + esc(u.name) + '</b>' +
+        '<small>' + esc(u.activity || 'участник') + '</small></span>' +
+        (active ? '<span class="badge mint">вы</span>' : '<span class="badge">Войти</span>') +
+        '</button>';
+    }).join('') || '<p class="offer-note">Профилей пока нет.</p>';
+
+    showModal('Сменить профиль',
+      '<p class="form-lead">Выберите профиль, под которым хотите действовать на этом устройстве.</p>' +
+      '<div class="profile-list">' + choices + '</div>' +
+      '<div class="form-actions">' +
+        '<button class="btn btn-primary" data-action="go-register">＋ Создать новый профиль</button>' +
+        '<button class="btn btn-ghost" data-action="close-modal">Отмена</button>' +
+      '</div>');
+  }
+
+  function switchProfile(id) {
+    if (!getUser(id)) return;
+    state.currentUserId = id;
+    saveState();
+    closeModal();
+    render();
+    toast('Вы вошли как ' + (currentUser() ? currentUser().name : '—'));
+  }
+
   var views = {
     home: viewHome,
     offers: viewOffers,
@@ -485,9 +522,9 @@
 
   function openCreateOffer() {
     if (!currentUser()) {
-      toast('Сначала зарегистрируйтесь');
-      ui.view = 'register';
-      render();
+      toast('Сначала создайте профиль');
+      ui.editingUserId = null;
+      openRegisterModal(null);
       return;
     }
     showModal('Новое объявление',
@@ -718,12 +755,6 @@
   /* ---------- Рендер ---------- */
 
   function render() {
-    var switcher = document.getElementById('userSwitch');
-    switcher.innerHTML = state.users.map(function (u) {
-      return '<option value="' + esc(u.id) + '"' + (u.id === state.currentUserId ? ' selected' : '') + '>' +
-        esc(u.emoji + ' ' + u.name) + '</option>';
-    }).join('') || '<option>Нет участников</option>';
-
     document.querySelectorAll('[data-nav]').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.nav === ui.view);
     });
@@ -735,7 +766,7 @@
 
   function navigate(view) {
     ui.view = view;
-    if (view !== 'register') ui.editingUserId = null;
+    ui.editingUserId = null;
     closeModal();
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -765,6 +796,8 @@
     else if (action === 'close-magic') closeMagic();
     else if (action === 'go-register') { ui.editingUserId = null; openRegisterModal(null); }
     else if (action === 'edit-profile') { ui.editingUserId = state.currentUserId; openRegisterModal(state.currentUserId); }
+    else if (action === 'open-profiles') openProfileSwitcher();
+    else if (action === 'switch-profile') switchProfile(id);
     else if (action === 'toggle-color') {
       var colorInput = document.getElementById('selectedColors');
       var colors = colorInput.value.split(',').filter(Boolean);
@@ -796,12 +829,7 @@
   });
 
   document.addEventListener('change', function (e) {
-    if (e.target.id === 'userSwitch') {
-      state.currentUserId = e.target.value;
-      saveState();
-      render();
-      toast('Теперь вы: ' + (currentUser() ? currentUser().name : '—'));
-    } else if (e.target.id === 'giftCount') {
+    if (e.target.id === 'giftCount') {
       var n = Math.max(1, Math.min(10, Number(e.target.value) || 1));
       var hint = document.getElementById('slotHint');
       if (hint) hint.textContent = n;
