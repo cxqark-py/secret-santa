@@ -115,6 +115,9 @@
         var parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.offers) &&
             Array.isArray(parsed.responses) && Array.isArray(parsed.matches)) {
+          if (!parsed.users.some(function (u) { return u.id === parsed.currentUserId; })) {
+            parsed.currentUserId = parsed.users.length ? parsed.users[0].id : null;
+          }
           return parsed;
         }
       }
@@ -359,11 +362,8 @@
     if (!u) {
       return '<section class="view"><div class="empty"><span class="empty-icon">✨</span>' +
         '<h3>У вас ещё нет профиля</h3>' +
-        '<p>Создайте свой профиль или войдите в уже созданный.</p>' +
-        '<div class="form-actions" style="justify-content:center">' +
-          '<button class="btn btn-primary" data-action="go-register">＋ Создать профиль</button>' +
-          '<button class="btn" data-action="open-profiles">Войти в профиль</button>' +
-        '</div></div></section>';
+        '<p>Создайте свой профиль, чтобы участвовать в обмене.</p>' +
+        '<button class="btn btn-primary" data-action="go-register">＋ Создать профиль</button></div></section>';
     }
 
     var myOffers = state.offers.filter(function (o) { return o.authorId === u.id; });
@@ -373,10 +373,7 @@
     return '<section class="view">' +
       '<div class="section-head"><div><span class="eyebrow">мой профиль</span><h1>Мой профиль</h1>' +
       '<p>' + esc(u.emoji + ' ' + u.name) + ' · ' + esc(u.contact) + '</p></div>' +
-      '<div class="profile-actions">' +
-        '<button class="btn" data-action="open-profiles">🔁 Сменить профиль</button>' +
-        '<button class="btn btn-primary" data-action="edit-profile">✏️ Редактировать</button>' +
-      '</div></div>' +
+      '<button class="btn btn-primary" data-action="edit-profile">✏️ Редактировать</button></div>' +
       '<div class="grid">' +
         '<article class="card person-card">' +
           '<div class="card-top">' + avatarHtml(u, true) +
@@ -399,8 +396,8 @@
             '<button class="btn" data-action="navigate" data-view="matches">💞 Мои пары</button>' +
           '</div>' +
           '<hr style="border:0;border-top:1px solid var(--border);margin:20px 0">' +
-          '<p class="card-sub">У каждого участника свой профиль. Чтобы показать сценарий на одном устройстве, ' +
-          'войдите в профиль другого участника через кнопку «Сменить профиль» в этом разделе.</p>' +
+          '<p class="card-sub">Этот профиль закреплён за этим браузером. Каждый участник регистрируется ' +
+          'у себя и принимает отклики только от лица своего профиля.</p>' +
           '<button class="btn btn-sm btn-ghost" data-action="reset-data">↺ Сбросить демо-данные</button>' +
         '</article>' +
       '</div></section>';
@@ -464,35 +461,6 @@
       var first = document.getElementById('regName');
       if (first) first.focus();
     });
-  }
-
-  function openProfileSwitcher() {
-    var choices = state.users.map(function (u) {
-      var active = u.id === state.currentUserId;
-      return '<button type="button" class="profile-choice' + (active ? ' active' : '') +
-        '" data-action="switch-profile" data-id="' + esc(u.id) + '">' + avatarHtml(u) +
-        '<span class="profile-choice-info"><b>' + esc(u.name) + '</b>' +
-        '<small>' + esc(u.activity || 'участник') + '</small></span>' +
-        (active ? '<span class="badge mint">вы</span>' : '<span class="badge">Войти</span>') +
-        '</button>';
-    }).join('') || '<p class="offer-note">Профилей пока нет.</p>';
-
-    showModal('Сменить профиль',
-      '<p class="form-lead">Выберите профиль, под которым хотите действовать на этом устройстве.</p>' +
-      '<div class="profile-list">' + choices + '</div>' +
-      '<div class="form-actions">' +
-        '<button class="btn btn-primary" data-action="go-register">＋ Создать новый профиль</button>' +
-        '<button class="btn btn-ghost" data-action="close-modal">Отмена</button>' +
-      '</div>');
-  }
-
-  function switchProfile(id) {
-    if (!getUser(id)) return;
-    state.currentUserId = id;
-    saveState();
-    closeModal();
-    render();
-    toast('Вы вошли как ' + (currentUser() ? currentUser().name : '—'));
   }
 
   var views = {
@@ -796,8 +764,6 @@
     else if (action === 'close-magic') closeMagic();
     else if (action === 'go-register') { ui.editingUserId = null; openRegisterModal(null); }
     else if (action === 'edit-profile') { ui.editingUserId = state.currentUserId; openRegisterModal(state.currentUserId); }
-    else if (action === 'open-profiles') openProfileSwitcher();
-    else if (action === 'switch-profile') switchProfile(id);
     else if (action === 'toggle-color') {
       var colorInput = document.getElementById('selectedColors');
       var colors = colorInput.value.split(',').filter(Boolean);
